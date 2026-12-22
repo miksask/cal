@@ -2,23 +2,93 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Календарь праздников: Польша и Беларусь</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📅</text></svg>">
   <style>
+    * {
+      box-sizing: border-box;
+    }
     body {
       font-family: Arial, sans-serif;
       background: #f9f9f9;
       padding: 20px;
       color: #333;
+      margin: 0;
     }
     h1 {
       text-align: center;
+      margin: 0 0 14px;
+    }
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 20px;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+      font-size: 14px;
+    }
+    .range-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #fff;
+      padding: 6px 12px;
+      border-radius: 8px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.06);
+    }
+    .range-group select,
+    .preset-btn {
+      font-size: 13px;
+      padding: 4px 8px;
+      border: 1px solid #d0d5dd;
+      border-radius: 6px;
+      background: #fff;
+      color: #333;
+      cursor: pointer;
+    }
+    .preset-btn:hover {
+      background: #f0f4ff;
+      border-color: #9bb0ff;
+    }
+    .preset-btn.active {
+      background: #eef2ff;
+      border-color: #4f46e5;
+      color: #312e81;
+      font-weight: 600;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      justify-content: center;
+      align-items: center;
+      margin-bottom: 20px;
+      font-size: 13px;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #fff;
+      padding: 4px 10px;
+      border-radius: 6px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    .swatch {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      position: relative;
+      flex-shrink: 0;
+      border: 1px solid rgba(0,0,0,0.08);
     }
     .calendar {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
       gap: 20px;
-      margin-top: 20px;
+      margin-top: 10px;
     }
     .month {
       background: white;
@@ -32,12 +102,14 @@
     }
     .month h2 {
       text-align: center;
-      margin-bottom: 10px;
+      margin: 0 0 10px;
+      font-size: 18px;
     }
     table {
       width: 100%;
       height: 100%;
-      border-collapse: collapse;
+      border-collapse: separate;
+      border-spacing: 2px;
       table-layout: fixed;
     }
     th, td {
@@ -48,153 +120,356 @@
       vertical-align: middle;
       border-radius: 6px;
       position: relative;
+      font-size: 14px;
     }
-    .month td:hover {
-      background-color: #ffeb3b;
-
+    th {
+      font-size: 12px;
+      color: #666;
+      aspect-ratio: auto;
+      height: 24px;
+    }
+    .month td:not(:empty):hover {
       background: linear-gradient(135deg, #fff387, #ffea29);
       cursor: pointer;
+      z-index: 5;
     }
     td[data-tooltip]:hover::after {
       content: attr(data-tooltip);
       position: absolute;
-      bottom: 100%;
+      bottom: calc(100% + 6px);
       left: 50%;
       transform: translateX(-50%);
-      background: #333;
+      background: #222;
       color: #fff;
-      padding: 4px 8px;
-      border-radius: 4px;
-      white-space: nowrap;
+      padding: 6px 10px;
+      border-radius: 6px;
+      white-space: pre-line;
+      width: max-content;
+      max-width: 260px;
+      text-align: left;
+      line-height: 1.35;
       font-size: 12px;
+      font-weight: 400;
       pointer-events: none;
       opacity: 1;
-      z-index: 10;
+      z-index: 20;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
     }
-    .pl {
+    td:nth-child(1)[data-tooltip]:hover::after,
+    td:nth-child(2)[data-tooltip]:hover::after {
+      left: 0;
+      transform: none;
+    }
+    td:nth-child(6)[data-tooltip]:hover::after,
+    td:nth-child(7)[data-tooltip]:hover::after {
+      left: auto;
+      right: 0;
+      transform: none;
+    }
+    .pl, .swatch.pl {
       background-color: #fdd;
     }
-    .by {
+    .by, .swatch.by {
       background-color: #ddf;
     }
-    .pl.by {
-      background: linear-gradient(135deg, #fdd, #ddf);
+    .pl.by, .swatch.pl.by {
+      background: linear-gradient(135deg, #fdd 46%, #ddf 54%);
     }
-    .weekend {
+    .weekend, .swatch.weekend {
       background-color: #fff3e0;
     }
-    .today {
+    /* Рабочая суббота / рабочий выходной */
+    .work-by, .swatch.work-by {
+      background: repeating-linear-gradient(
+        135deg,
+        #fff3e0 0px,
+        #fff3e0 5px,
+        #c7d2fe 5px,
+        #c7d2fe 10px
+      );
+      outline: 2px dashed #3b5bdb;
+      outline-offset: -2px;
+      font-weight: 700;
+      color: #1e3a8a;
+    }
+    .work-pl, .swatch.work-pl {
+      background: repeating-linear-gradient(
+        135deg,
+        #fff3e0 0px,
+        #fff3e0 5px,
+        #fecdd3 5px,
+        #fecdd3 10px
+      );
+      outline: 2px dashed #e11d48;
+      outline-offset: -2px;
+      font-weight: 700;
+      color: #881337;
+    }
+    .pl.work-by {
+      background: repeating-linear-gradient(
+        135deg,
+        #fdd 0px,
+        #fdd 5px,
+        #c7d2fe 5px,
+        #c7d2fe 10px
+      );
+    }
+    /* Маркер корпоративного выходного дня (Пн–Пт) */
+    .corp::before, .swatch.corp::before {
+      content: "";
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: #d32f2f;
+    }
+    .swatch.corp::before {
+      top: 2px;
+      right: 2px;
+      width: 5px;
+      height: 5px;
+    }
+    .today, .swatch.today {
       background-color: #d0f0c0;
+      box-shadow: inset 0 0 0 2px #2e7d32;
+      font-weight: 700;
+    }
+    .pl.today, .by.today, .work-by.today {
+      box-shadow: inset 0 0 0 2.5px #2e7d32;
+    }
+    .notes {
+      max-width: 980px;
+      margin: 24px auto 8px;
+      background: #fff;
+      border-radius: 10px;
+      padding: 14px 18px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+      font-size: 13px;
+      line-height: 1.55;
+      color: #444;
+    }
+    .notes strong {
+      color: #222;
+    }
+    .notes ul {
+      margin: 6px 0 0;
+      padding-left: 20px;
     }
   </style>
 </head>
 <body>
   <h1>Календарь праздников: Польша и Беларусь</h1>
+
+  <div class="controls-bar">
+    <div class="range-group">
+      <span>Период:</span>
+      <select id="startMonth"></select>
+      <select id="startYear"></select>
+      <span>—</span>
+      <select id="endMonth"></select>
+      <select id="endYear"></select>
+    </div>
+    <div class="range-group">
+      <button type="button" class="preset-btn" data-preset="from-now">С текущего месяца</button>
+      <button type="button" class="preset-btn" data-preset="2027">Весь 2027</button>
+      <button type="button" class="preset-btn" data-preset="2026-2027">2026 — 2027</button>
+    </div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><span class="swatch pl"></span> Польша (гос. праздник / выходной)</div>
+    <div class="legend-item"><span class="swatch pl corp"></span> Корпоративный выходной (PL, Пн–Пт)</div>
+    <div class="legend-item"><span class="swatch by"></span> Беларусь (гос. праздник / перенос)</div>
+    <div class="legend-item"><span class="swatch pl by"></span> Праздник в обеих странах</div>
+    <div class="legend-item"><span class="swatch work-by"></span> Рабочая суббота (Беларусь)</div>
+    <div class="legend-item"><span class="swatch weekend"></span> Выходной (Сб / Вс)</div>
+    <div class="legend-item"><span class="swatch today"></span> Сегодня</div>
+  </div>
+
   <div class="calendar" id="calendar"></div>
+
+  <div class="notes">
+    <strong>Справка по переносам и «рабочим субботам» на 2027 год:</strong>
+    <ul>
+      <li><strong>Беларусь:</strong> согласно Постановлению Совмина РБ № 499 от 03.10.2026 в 2027 году предусмотрен единственный перенос — рабочий день с <strong>понедельника 10 мая</strong> переносится на <strong>рабочую субботу 8 мая</strong> (сокращённый на 1 час предпраздничный день; выходные подряд: 9–11 мая). Праздники, выпадающие на Сб/Вс (2 января, 1 мая, 9 мая, 3 июля, 7 ноября, 25 декабря), в Беларуси на будние дни не переносятся.</li>
+      <li><strong>Польша и корпоративный календарь:</strong> в Польше «рабочих суббот» (отработок) законодательно нет. Наоборот, по ст. 130 § 2 Трудового кодекса Польши за гос. праздники, выпадающие на субботу (<strong>1 мая</strong> и <strong>25 декабря 2027</strong>), работодатель обязан предоставить дополнительные выходные в будние дни — в корпоративном календаре это <strong>пятница 28 мая</strong> (после Boże Ciało 27 мая) и <strong>пятница 31 декабря</strong>. Праздники, выпадающие на воскресенье (28 марта, 16 мая, 15 августа, 26 декабря), доп. выходного не дают. С 2025 года <strong>24 декабря (Wigilia)</strong> также является официальным нерабочим праздничным днём в Польше.</li>
+    </ul>
+  </div>
 
   <script>
     const months = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
 
+    // Государственные праздники Польши + переносы за субботние праздники (по корпоративному календарю)
     const polishHolidays = {
-      // "2025-01-01": "Nowy Rok — Новый год (Польша)",
-      // "2025-01-06": "Trzech Króli — Богоявление (Польша)",
-      // "2025-04-20": "Wielkanoc — Пасха (Польша)",
-      // "2025-04-21": "Poniedziałek Wielkanocny — Пасхальный понедельник (Польша)",
-      // "2025-05-01": "Święto Pracy — День труда (Польша)",
-      // "2025-05-03": "Święто Konstytucji 3 Maja — День Конституции (Польша)",
-      // "2025-06-08": "Zesłanie Ducha Świętego — Троица (Польша)",
-      // "2025-06-19": "Boże Ciało — Божье Тело (Польша)",
-      // "2025-08-15": "Wniebowzięcie NMP — Успение Пресвятой Богородицы (Польша)",
-      // "2025-11-01": "Wszystkich Świętych — День всех святых (Польша) [cб, даёт доп. выходной]",
-      // "2025-11-10": "Wyjściowy (перенос) за День всех святых (Польша)",
-      // "2025-11-11": "Narodowe Święto Niepodległości — День независимости (Польша)",
-      // "2025-12-25": "Boże Narodzenie — Рождество Христово (Польша)",
-      // "2025-12-26": "Drugi dzień Świąt Bożego Narodzenia — Второй день Рождества (Польша)", 
-      
-      // "2026-01-01": "Nowy Rok — Новый год (Польша)",
-      // "2026-01-06": "Trzech Króli — Богоявление (Польша)",
+      // 2025
+      "2025-01-01": "Nowy Rok — Новый год (Польша)",
+      "2025-01-06": "Trzech Króli — Богоявление (Польша)",
+      "2025-04-20": "Wielkanoc — Пасха (Польша)",
+      "2025-04-21": "Poniedziałek Wielkanocny — Пасхальный понедельник (Польша)",
+      "2025-05-01": "Święto Pracy — День труда (Польша)",
+      "2025-05-03": "Święto Konstytucji 3 Maja — День Конституции (Польша) [сб, даёт доп. выходной]",
+      "2025-06-08": "Zesłanie Ducha Świętego — Троица (Польша)",
+      "2025-06-19": "Boże Ciało — Божье Тело (Польша)",
+      "2025-08-15": "Wniebowzięcie NMP — Успение Пресвятой Богородицы (Польша)",
+      "2025-11-01": "Wszystkich Świętych — День всех святых (Польша) [сб, даёт доп. выходной]",
+      "2025-11-10": "Выходной за 1 ноября — День всех святых (Польша)",
+      "2025-11-11": "Narodowe Święto Niepodległości — День независимости (Польша)",
+      "2025-12-24": "Wigilia Bożego Narodzenia — Сочельник (Польша)",
+      "2025-12-25": "Boże Narodzenie — Рождество Христово (Польша)",
+      "2025-12-26": "Drugi dzień Świąt Bożego Narodzenia — Второй день Рождества (Польша)",
+
+      // 2026
+      "2026-01-01": "Nowy Rok — Новый год (Польша)",
+      "2026-01-06": "Trzech Króli — Богоявление (Польша)",
       "2026-04-05": "Wielkanoc — Пасха (Польша)",
       "2026-04-06": "Poniedziałek Wielkanocny — Пасхальный понедельник (Польша)",
       "2026-05-01": "Święto Pracy — День труда (Польша)",
-      "2026-05-03": "Święto Konstytucji 3 Maja — День Конституции (Польша)",
+      "2026-05-03": "Święto Konstytucji 3 Maja — День Конституции (Польша) [вс]",
       "2026-05-24": "Zesłanie Ducha Świętego — Троица (Польша)",
       "2026-06-04": "Boże Ciało — Божье Тело (Польша)",
-      "2026-08-14": "Day off for August 15th - Assumption Day (Польша) ",
-      "2026-08-15": "Wniebowzięcie NMP — Успение Пресвятой Богородицы (Польша) [cб, даёт доп. выходной]",
-      "2026-11-01": "Wszystkich Świętych — День всех святых (Польша)",
+      "2026-08-14": "Выходной за 15 августа — Day off for August 15th (Польша)",
+      "2026-08-15": "Wniebowzięcie NMP — Успение Пресвятой Богородицы (Польша) [сб, доп. выходной 14.08]",
+      "2026-11-01": "Wszystkich Świętych — День всех святых (Польша) [вс]",
       "2026-11-11": "Narodowe Święto Niepodległości — День независимости (Польша)",
+      "2026-12-24": "Wigilia Bożego Narodzenia — Сочельник (Польша)",
       "2026-12-25": "Boże Narodzenie — Рождество Христово (Польша)",
-      "2026-12-26": "Drugi dzień Świąt Bożego Narodzenia — Второй день Рождества (Польша) [cб, даёт доп. выходной]",
+      "2026-12-26": "Drugi dzień Świąt Bożego Narodzenia — Второй день Рождества (Польша) [сб, даёт доп. выходной]",
 
+      // 2027 (14 гос. праздников + 2 выходных дня за субботние праздники 01.05 и 25.12 по корп. календарю)
       "2027-01-01": "Nowy Rok — Новый год (Польша)",
-      "2027-01-06": "Trzech Króli — Богоявление (Польша)",
-      "2027-03-28": "Wielkanoc — Пасха (Польша)",
+      "2027-01-06": "Święto Trzech Króli — Богоявление (Польша)",
+      "2027-03-28": "Wielkanoc — Пасха (Польша) [вс]",
       "2027-03-29": "Poniedziałek Wielkanocny — Пасхальный понедельник (Польша)",
-      "2027-05-01": "Święto Pracy — День труда (Польша) [cб, даёт доп. выходной]",
+      "2027-05-01": "Święto Pracy — День труда (Польша) [сб, выходной перенесён на 28.05]",
       "2027-05-03": "Święto Konstytucji 3 Maja — День Конституции (Польша)",
-      "2027-05-16": "Zesłanie Ducha Świętego — Троица (Польша)",
-      "2027-06-03": "Boże Ciało — Божье Тело (Польша)",
-      "2027-08-15": "Wniebowzięcie NMP — Успение Пресвятой Богородицы (Польша)",
+      "2027-05-16": "Zesłanie Ducha Świętego — Троица / Зелёные Святки (Польша) [вс]",
+      "2027-05-27": "Boże Ciało — Божье Тело (Польша)",
+      "2027-05-28": "Выходной за 1 мая — День труда (Польша)",
+      "2027-08-15": "Wniebowzięcie NMP — Успение Пресвятой Богородицы (Польша) [вс]",
       "2027-11-01": "Wszystkich Świętych — День всех святых (Польша)",
       "2027-11-11": "Narodowe Święto Niepodległości — День независимости (Польша)",
-      "2027-12-25": "Boże Narodzenie — Рождество Христово (Польша) [cб, даёт доп. выходной]",
-      "2027-12-26": "Drugi dzień Świąt Bożego Narodzenia — Второй день Рождества (Польша)"
+      "2027-12-24": "Wigilia Bożego Narodzenia — Сочельник (Польша)",
+      "2027-12-25": "Boże Narodzenie — Рождество Христово (Польша) [сб, выходной перенесён на 31.12]",
+      "2027-12-26": "Drugi dzień Świąt Bożego Narodzenia — Второй день Рождества (Польша) [вс]",
+      "2027-12-31": "Выходной за 25 декабря — Первый день Рождества (Польша)"
     };
 
-    const belarusianHolidays = {
-      // "2025-01-01": "Новый год (Беларусь)",
-      // "2025-01-07": "Рождество Христово (православное) (Беларусь)",
-      // "2025-03-08": "День женщин (Беларусь) [cб, перенос на 2025-03-10]",
-      // "2025-03-10": "Выходной (перенос за 8 марта) (Беларусь)",
-      // "2025-04-29": "Радуница — день поминовения усопших (Беларусь)",
-      // "2025-05-01": "Праздник труда (Беларусь)",
-      // "2025-05-09": "День Победы (Беларусь)",
-      // "2025-07-03": "День Независимости Республики Беларусь",
-      // "2025-11-07": "День Октябрьской революции (Беларусь)",
-      // "2025-12-25": "Католическое Рождество (Беларусь)",
+    // Корпоративный календарь выходных дней компании (Пн–Пт)
+    const corporateHolidays = {
+      "2026-08-14": "Day off for August 15th - Assumption Day",
 
-      // "2026-01-01": "Новый год (Беларусь)",
-      // "2026-01-07": "Рождество Христово (православное) (Беларусь)",
-      "2026-03-08": "День женщин (Беларусь) [воскресенье, перенос на 2026-03-09]",
-      "2026-03-09": "Выходной (перенос за 8 марта) (Беларусь)",
+      "2027-01-01": "New Year Holiday",
+      "2027-01-06": "Epiphany",
+      "2027-03-29": "Easter Monday",
+      "2027-05-03": "Constitution Day",
+      "2027-05-27": "Corpus Christi",
+      "2027-05-28": "Day off for May 1st (Labour Day)",
+      "2027-11-01": "All Saints' Day",
+      "2027-11-11": "Independence Day",
+      "2027-12-24": "Christmas Eve",
+      "2027-12-31": "Day off for December 25th (First Day of Christmas)"
+    };
+
+    // Нерабочие государственные праздники и официальные переносы выходных в Беларуси
+    const belarusianHolidays = {
+      // 2025
+      "2025-01-01": "Новый год (Беларусь)",
+      "2025-01-02": "Новый год — 2-й день (Беларусь)",
+      "2025-01-06": "Выходной — перенос рабочего дня на 11 января (Беларусь)",
+      "2025-01-07": "Рождество Христово (православное) (Беларусь)",
+      "2025-03-08": "День женщин (Беларусь) [сб]",
+      "2025-04-28": "Выходной — перенос рабочего дня на 26 апреля (Беларусь)",
+      "2025-04-29": "Радуница — день поминовения усопших (Беларусь)",
+      "2025-05-01": "Праздник труда (Беларусь)",
+      "2025-05-09": "День Победы (Беларусь)",
+      "2025-07-03": "День Независимости Республики Беларусь",
+      "2025-07-04": "Выходной — перенос рабочего дня на 12 июля (Беларусь)",
+      "2025-11-07": "День Октябрьской революции (Беларусь)",
+      "2025-12-25": "Рождество Христово (католическое) (Беларусь)",
+      "2025-12-26": "Выходной — перенос рабочего дня на 20 декабря (Беларусь)",
+
+      // 2026 (Постановление Совмина РБ № 397 от 22.07.2025)
+      "2026-01-01": "Новый год (Беларусь)",
+      "2026-01-02": "Новый год — 2-й день (Беларусь)",
+      "2026-01-07": "Рождество Христово (православное) (Беларусь)",
+      "2026-03-08": "День женщин (Беларусь) [вс, без переноса]",
+      "2026-04-20": "Выходной — перенос рабочего дня на субботу 25 апреля (Беларусь)",
       "2026-04-21": "Радуница — день поминовения усопших (Беларусь)",
       "2026-05-01": "Праздник труда (Беларусь)",
-      "2026-05-09": "День Победы (Беларусь) [cб, возм. перенос на 2026-05-11]",
+      "2026-05-09": "День Победы (Беларусь) [сб, без переноса]",
       "2026-07-03": "День Независимости Республики Беларусь",
-      "2026-11-07": "День Октябрьской революции (Беларусь) [cб, возм. перенос на 2026-11-09]",
-      "2026-12-25": "Католическое Рождество (Беларусь)",
+      "2026-11-07": "День Октябрьской революции (Беларусь) [сб, без переноса]",
+      "2026-12-25": "Рождество Христово (католическое) (Беларусь)",
 
+      // 2027 (Постановление Совмина РБ № 499 от 03.10.2026)
       "2027-01-01": "Новый год (Беларусь)",
+      "2027-01-02": "Новый год — 2-й день (Беларусь) [сб, без переноса]",
       "2027-01-07": "Рождество Христово (православное) (Беларусь)",
       "2027-03-08": "День женщин (Беларусь)",
-      "2027-05-01": "Праздник труда (Беларусь) [cб, возм. перенос на  2027-05-03]",
-      "2027-05-09": "День Победы (Беларусь) [воскресенье, возм. перенос на  2027-05-10]",
+      "2027-05-01": "Праздник труда (Беларусь) [сб, без переноса]",
+      "2027-05-09": "День Победы (Беларусь) [вс, без переноса]",
+      "2027-05-10": "Выходной — перенос рабочего дня на субботу 8 мая (Беларусь)",
       "2027-05-11": "Радуница — день поминовения усопших (Беларусь)",
-      "2027-07-03": "День Независимости Республики Беларусь [cб, возм. перенос на  2027-07-05]",
-      "2027-11-07": "День Октябрьской революции (Беларусь) [воскресенье, возм. перенос на  2027-11-09]",
-      "2027-12-25": "Католическое Рождество (Беларусь) [cб, возм. перенос на  2027-12-27]"
+      "2027-07-03": "День Независимости Республики Беларусь [сб, без переноса]",
+      "2027-11-07": "День Октябрьской революции (Беларусь) [вс, без переноса]",
+      "2027-12-25": "Рождество Христово (католическое) (Беларусь) [сб, без переноса]"
+    };
+
+    // Рабочие выходные («рабочие субботы»)
+    // В Польше законодательных переносов рабочих будней на субботы нет.
+    const workingWeekends = {
+      // 2025 (Постановление Совмина РБ № 839 от 14.11.2024)
+      "2025-01-11": { country: "by", note: "Рабочая суббота — отработка за понедельник 6 января (Беларусь)" },
+      "2025-04-26": { country: "by", note: "Рабочая суббота — отработка за понедельник 28 апреля (Беларусь)" },
+      "2025-07-12": { country: "by", note: "Рабочая суббота — отработка за пятницу 4 июля (Беларусь)" },
+      "2025-12-20": { country: "by", note: "Рабочая суббота — отработка за пятницу 26 декабря (Беларусь)" },
+
+      // 2026 (Постановление Совмина РБ № 397 от 22.07.2025)
+      "2026-04-25": { country: "by", note: "Рабочая суббота — отработка за понедельник 20 апреля (Беларусь)" },
+
+      // 2027 (Постановление Совмина РБ № 499 от 03.10.2026)
+      "2027-05-08": { country: "by", note: "Рабочая суббота — отработка за понедельник 10 мая, сокр. на 1 ч (Беларусь)" }
     };
 
     const today = new Date();
-    const todayStr = today.toISOString().split('T')[0];
+    const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 
     function getHolidayTooltip(dateStr) {
-      let tooltip = '';
-      if (polishHolidays[dateStr]) tooltip += polishHolidays[dateStr];
-      if (belarusianHolidays[dateStr]) {
-        if (tooltip) tooltip += ' / ';
-        tooltip += belarusianHolidays[dateStr];
+      const parts = [];
+      if (polishHolidays[dateStr]) {
+        parts.push(`PL: ${polishHolidays[dateStr]}`);
       }
-      return tooltip;
+      if (corporateHolidays[dateStr]) {
+        parts.push(`Корп.: ${corporateHolidays[dateStr]}`);
+      }
+      if (belarusianHolidays[dateStr]) {
+        parts.push(`BY: ${belarusianHolidays[dateStr]}`);
+      }
+      if (workingWeekends[dateStr]) {
+        parts.push(`Раб. выходной: ${workingWeekends[dateStr].note}`);
+      }
+      return parts.join('\n');
     }
 
     function getDayClass(isoStr, col) {
-      let cls = '';
-      if (polishHolidays[isoStr]) cls += 'pl ';
-      if (belarusianHolidays[isoStr]) cls += 'by ';
-      if (!cls && (col === 5 || col === 6)) cls = 'weekend';
-      if (isoStr === todayStr) cls += (cls ? ' ' : '') + 'today';
-      return cls
+      const classes = [];
+      if (polishHolidays[isoStr]) classes.push('pl');
+      if (belarusianHolidays[isoStr]) classes.push('by');
+      if (corporateHolidays[isoStr]) classes.push('corp');
+      if (workingWeekends[isoStr]) {
+        classes.push(workingWeekends[isoStr].country === 'pl' ? 'work-pl' : 'work-by');
+      }
+      if (!polishHolidays[isoStr] && !belarusianHolidays[isoStr] && !workingWeekends[isoStr] && (col === 5 || col === 6)) {
+        classes.push('weekend');
+      }
+      if (isoStr === todayStr) classes.push('today');
+      return classes.join(' ');
+    }
+
+    function escapeAttr(str) {
+      return str.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/\n/g, '&#10;');
     }
 
     function createMonth(monthIndex, year) {
@@ -214,11 +489,10 @@
           } else if (day > daysInMonth) {
             html += '<td></td>';
           } else {
-            const dateObj = new Date(Date.UTC(year, monthIndex, day));
-            const isoStr = dateObj.toISOString().split('T')[0];
-            let cls = getDayClass(isoStr, col);
-            let tooltip = getHolidayTooltip(isoStr);
-            html += `<td class='${cls}' ${tooltip ? `data-tooltip="${tooltip}"` : ''}>${day}</td>`;
+            const isoStr = `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            const cls = getDayClass(isoStr, col);
+            const tooltip = getHolidayTooltip(isoStr);
+            html += `<td${cls ? ` class="${cls}"` : ''}${tooltip ? ` data-tooltip="${escapeAttr(tooltip)}"` : ''}>${day}</td>`;
             day++;
           }
         }
@@ -229,21 +503,102 @@
       return html;
     }
 
-
-    // TODO: сделать по-нормальному: выбираешь с какого месяца и года начинать показывать и по какой месяц и год заканчивать, а не хардкодить массивами
     const calendarEl = document.getElementById('calendar');
-    // const monthNumbersIn2025 = [10, 11, 12];
-    // const monthNumbersIn2026 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-    const monthNumbersIn2026 = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+    const startMonthEl = document.getElementById('startMonth');
+    const startYearEl = document.getElementById('startYear');
+    const endMonthEl = document.getElementById('endMonth');
+    const endYearEl = document.getElementById('endYear');
+    const presetBtns = document.querySelectorAll('.preset-btn');
 
-    // monthNumbersIn2025.forEach(m => {
-    //   calendarEl.innerHTML += createMonth(m - 1, 2025);
-    // });
+    const availableYears = [2025, 2026, 2027];
 
+    function getDefaultFromNowRange() {
+      const minYear = availableYears[0];
+      const maxYear = availableYears[availableYears.length - 1];
+      let sYear = today.getFullYear();
+      let sMonth = today.getMonth();
+      if (sYear < minYear) {
+        sYear = minYear;
+        sMonth = 0;
+      } else if (sYear > maxYear) {
+        sYear = maxYear;
+        sMonth = 0;
+      }
+      return { sMonth, sYear, eMonth: 11, eYear: maxYear };
+    }
 
-    monthNumbersIn2026.forEach(m => {
-      calendarEl.innerHTML += createMonth(m - 1, 2026);
-    });
+    function initControls() {
+      months.forEach((name, idx) => {
+        startMonthEl.add(new Option(name, idx));
+        endMonthEl.add(new Option(name, idx));
+      });
+      availableYears.forEach(yr => {
+        startYearEl.add(new Option(yr, yr));
+        endYearEl.add(new Option(yr, yr));
+      });
+
+      const def = getDefaultFromNowRange();
+      setRange(def.sMonth, def.sYear, def.eMonth, def.eYear, 'from-now');
+
+      [startMonthEl, startYearEl, endMonthEl, endYearEl].forEach(el => {
+        el.addEventListener('change', () => {
+          presetBtns.forEach(b => b.classList.remove('active'));
+          renderCalendar();
+        });
+      });
+
+      presetBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const preset = btn.dataset.preset;
+          if (preset === 'from-now') {
+            const r = getDefaultFromNowRange();
+            setRange(r.sMonth, r.sYear, r.eMonth, r.eYear, preset);
+          } else if (preset === '2027') {
+            setRange(0, 2027, 11, 2027, preset);
+          } else if (preset === '2026-2027') {
+            setRange(0, 2026, 11, 2027, preset);
+          }
+        });
+      });
+    }
+
+    function setRange(sMonth, sYear, eMonth, eYear, activePreset) {
+      startMonthEl.value = sMonth;
+      startYearEl.value = sYear;
+      endMonthEl.value = eMonth;
+      endYearEl.value = eYear;
+      presetBtns.forEach(b => b.classList.toggle('active', b.dataset.preset === activePreset));
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      let sYear = parseInt(startYearEl.value, 10);
+      let sMonth = parseInt(startMonthEl.value, 10);
+      let eYear = parseInt(endYearEl.value, 10);
+      let eMonth = parseInt(endMonthEl.value, 10);
+
+      if (sYear > eYear || (sYear === eYear && sMonth > eMonth)) {
+        eYear = sYear;
+        eMonth = sMonth;
+        endYearEl.value = eYear;
+        endMonthEl.value = eMonth;
+      }
+
+      let html = '';
+      let y = sYear;
+      let m = sMonth;
+      while (y < eYear || (y === eYear && m <= eMonth)) {
+        html += createMonth(m, y);
+        m++;
+        if (m > 11) {
+          m = 0;
+          y++;
+        }
+      }
+      calendarEl.innerHTML = html;
+    }
+
+    initControls();
   </script>
 </body>
 </html>
